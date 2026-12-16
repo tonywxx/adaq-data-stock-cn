@@ -9,6 +9,7 @@ use crate::core::json::*;
 const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.36";
 
 async fn fetch_bytes(
+    origin: &'static str,
     url: &str,
     params: &[(&str, &str)],
     headers: &[(&str, &str)],
@@ -25,6 +26,7 @@ async fn fetch_bytes(
         req = req.header(*k, *v);
     }
     let resp = req.send().await.map_err(Error::Http)?;
+    crate::core::util::ensure_http_success(origin, resp.status())?;
     let bytes = resp.bytes().await.map_err(Error::Http)?;
     Ok(bytes.to_vec())
 }
@@ -99,7 +101,7 @@ pub async fn bond_cash_summary_sse(_client: &Client, date: &str) -> Result<Vec<B
         ("TRADE_DATE", &d),
     ];
     let headers = &[("Referer", "http://bond.sse.com.cn/")];
-    let bytes = fetch_bytes(url, params, headers).await?;
+    let bytes = fetch_bytes("sse", url, params, headers).await?;
     parse_bond_cash_summary_sse(&bytes)
 }
 
@@ -147,7 +149,7 @@ pub async fn bond_deal_summary_sse(_client: &Client, date: &str) -> Result<Vec<B
         ("TRADE_DATE", &d),
     ];
     let headers = &[("Referer", "http://bond.sse.com.cn/")];
-    let bytes = fetch_bytes(url, params, headers).await?;
+    let bytes = fetch_bytes("sse", url, params, headers).await?;
     parse_bond_deal_summary_sse(&bytes)
 }
 

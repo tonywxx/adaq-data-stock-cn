@@ -12,6 +12,7 @@ const BASE: &str = "http://www.policyuncertainty.com/media";
 const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36";
 
 async fn fetch_bytes(
+    origin: &'static str,
     url: &str,
     params: &[(&str, &str)],
     headers: &[(&str, &str)],
@@ -28,6 +29,7 @@ async fn fetch_bytes(
         req = req.header(*k, *v);
     }
     let resp = req.send().await.map_err(Error::Http)?;
+    crate::core::util::ensure_http_success(origin, resp.status())?;
     let bytes = resp.bytes().await.map_err(Error::Http)?;
     Ok(bytes.to_vec())
 }
@@ -113,7 +115,7 @@ fn epu_url(symbol: &str) -> String {
 /// Economic Policy Uncertainty index (`article_epu_index`, akshare `article/epu_index.py:12`).
 pub async fn article_epu_index(_client: &Client, symbol: &str) -> Result<Vec<EpuIndexRow>> {
     let url = epu_url(symbol);
-    let bytes = fetch_bytes(&url, &[], &[]).await?;
+    let bytes = fetch_bytes("epu", &url, &[], &[]).await?;
     parse_article_epu_index(&bytes)
 }
 

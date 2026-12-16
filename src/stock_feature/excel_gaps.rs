@@ -10,6 +10,7 @@ use crate::core::json::*;
 const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0.4324.150 Safari/537.36";
 
 async fn fetch_bytes(
+    origin: &'static str,
     url: &str,
     params: &[(&str, &str)],
     headers: &[(&str, &str)],
@@ -26,6 +27,7 @@ async fn fetch_bytes(
         req = req.header(*k, *v);
     }
     let resp = req.send().await.map_err(Error::Http)?;
+    crate::core::util::ensure_http_success(origin, resp.status())?;
     let bytes = resp.bytes().await.map_err(Error::Http)?;
     Ok(bytes.to_vec())
 }
@@ -112,7 +114,7 @@ pub async fn stock_margin_underlying_info_szse(
         ("TABKEY", "tab1"),
     ];
     let headers = &[("Referer", "https://www.szse.cn/disclosure/margin/object/index.html")];
-    let bytes = fetch_bytes(url, params, headers).await?;
+    let bytes = fetch_bytes("szse", url, params, headers).await?;
     parse_stock_margin_underlying_info_szse(&bytes)
 }
 
@@ -178,7 +180,7 @@ pub async fn stock_margin_detail_szse(
         ("TABKEY", "tab2"),
     ];
     let headers = &[("Referer", "https://www.szse.cn/disclosure/margin/margin/index.html")];
-    let bytes = fetch_bytes(url, params, headers).await?;
+    let bytes = fetch_bytes("szse", url, params, headers).await?;
     parse_stock_margin_detail_szse(&bytes)
 }
 
@@ -227,7 +229,7 @@ pub async fn stock_sgt_reference_exchange_rate_szse(
         ("TABKEY", "tab1"),
         ("random", "0.9184251620553985"),
     ];
-    let bytes = fetch_bytes(url, params, &[]).await?;
+    let bytes = fetch_bytes("szse", url, params, &[]).await?;
     parse_stock_sgt_reference_exchange_rate_szse(&bytes)
 }
 
@@ -274,7 +276,7 @@ pub async fn stock_sgt_settlement_exchange_rate_szse(
         ("TABKEY", "tab2"),
         ("random", "0.9184251620553985"),
     ];
-    let bytes = fetch_bytes(url, params, &[]).await?;
+    let bytes = fetch_bytes("szse", url, params, &[]).await?;
     parse_stock_sgt_settlement_exchange_rate_szse(&bytes)
 }
 
