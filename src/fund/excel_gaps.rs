@@ -9,6 +9,7 @@ use crate::core::json::*;
 const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0.4324.150 Safari/537.36";
 
 async fn fetch_bytes(
+    origin: &'static str,
     url: &str,
     params: &[(&str, &str)],
     headers: &[(&str, &str)],
@@ -25,6 +26,7 @@ async fn fetch_bytes(
         req = req.header(*k, *v);
     }
     let resp = req.send().await.map_err(Error::Http)?;
+    crate::core::util::ensure_http_success(origin, resp.status())?;
     let bytes = resp.bytes().await.map_err(Error::Http)?;
     Ok(bytes.to_vec())
 }
@@ -109,7 +111,7 @@ pub async fn fund_etf_scale_szse(_client: &Client) -> Result<Vec<FundEtfScaleSzs
         ("random", "0.07610353191740105"),
     ];
     let headers = &[("Referer", "https://fund.szse.cn/marketdata/fundslist/index.html")];
-    let bytes = fetch_bytes(url, params, headers).await?;
+    let bytes = fetch_bytes("szse", url, params, headers).await?;
     parse_fund_etf_scale_szse(&bytes)
 }
 
@@ -178,7 +180,7 @@ pub async fn fund_scale_daily_szse(
         ("random", "0.123456789"),
     ];
     let headers = &[("Referer", "https://www.szse.cn/market/fund/volume/etf/index.html")];
-    let bytes = fetch_bytes(url, params, headers).await?;
+    let bytes = fetch_bytes("szse", url, params, headers).await?;
     parse_fund_scale_daily_szse(&bytes)
 }
 

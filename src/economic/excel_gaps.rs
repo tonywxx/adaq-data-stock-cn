@@ -9,6 +9,7 @@ use crate::core::json::*;
 const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36";
 
 async fn fetch_bytes(
+    origin: &'static str,
     url: &str,
     params: &[(&str, &str)],
     headers: &[(&str, &str)],
@@ -25,6 +26,7 @@ async fn fetch_bytes(
         req = req.header(*k, *v);
     }
     let resp = req.send().await.map_err(Error::Http)?;
+    crate::core::util::ensure_http_success(origin, resp.status())?;
     let bytes = resp.bytes().await.map_err(Error::Http)?;
     Ok(bytes.to_vec())
 }
@@ -101,7 +103,7 @@ pub struct MacroCnbs {
 /// China macro leverage ratio (`macro_cnbs`, akshare `economic/marco_cnbs.py:12`).
 pub async fn macro_cnbs(_client: &Client) -> Result<Vec<MacroCnbs>> {
     let url = "http://114.115.232.154:8080/handler/download.ashx";
-    let bytes = fetch_bytes(url, &[], &[]).await?;
+    let bytes = fetch_bytes("cnbs", url, &[], &[]).await?;
     parse_macro_cnbs(&bytes)
 }
 

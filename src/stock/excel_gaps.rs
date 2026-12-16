@@ -10,6 +10,7 @@ use crate::core::json::*;
 const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36";
 
 async fn fetch_bytes(
+    origin: &'static str,
     url: &str,
     params: &[(&str, &str)],
     headers: &[(&str, &str)],
@@ -26,6 +27,7 @@ async fn fetch_bytes(
         req = req.header(*k, *v);
     }
     let resp = req.send().await.map_err(Error::Http)?;
+    crate::core::util::ensure_http_success(origin, resp.status())?;
     let bytes = resp.bytes().await.map_err(Error::Http)?;
     Ok(bytes.to_vec())
 }
@@ -103,7 +105,7 @@ pub struct StockIndustryClfHistSw {
 pub async fn stock_industry_clf_hist_sw(_client: &Client) -> Result<Vec<StockIndustryClfHistSw>> {
     let url = "https://www.swsresearch.com/swindex/pdf/SwClass2021/StockClassifyUse_stock.xls";
     let headers = &[("Referer", "https://www.swsresearch.com/")];
-    let bytes = fetch_bytes(url, &[], headers).await?;
+    let bytes = fetch_bytes("sws", url, &[], headers).await?;
     parse_stock_industry_clf_hist_sw(&bytes)
 }
 
@@ -159,7 +161,7 @@ pub async fn stock_info_sz_change_name(
         ("TABKEY", tab),
         ("random", "0.6935816432433362"),
     ];
-    let bytes = fetch_bytes(url, params, &[]).await?;
+    let bytes = fetch_bytes("szse", url, params, &[]).await?;
     parse_stock_info_sz_change_name(&bytes)
 }
 
@@ -213,7 +215,7 @@ pub async fn stock_szse_area_summary(_client: &Client, date: &str) -> Result<Vec
         ("DATETIME", &dt),
         ("random", "0.39349437497296137"),
     ];
-    let bytes = fetch_bytes(url, params, &[]).await?;
+    let bytes = fetch_bytes("szse", url, params, &[]).await?;
     parse_stock_szse_area_summary(&bytes)
 }
 
@@ -263,7 +265,7 @@ pub async fn stock_szse_summary(_client: &Client, date: &str) -> Result<Vec<Stoc
         ("txtQueryDate", &d),
         ("random", "0.39339437497296137"),
     ];
-    let bytes = fetch_bytes(url, params, &[]).await?;
+    let bytes = fetch_bytes("szse", url, params, &[]).await?;
     parse_stock_szse_summary(&bytes)
 }
 
